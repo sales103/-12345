@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام سندات عمر اليحيي</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; background-color: #f3f4f6; }
+        .voucher-container { font-family: 'Amiri', serif; width: 210mm; height: 120mm; background: white; padding: 10mm; margin: 10px auto; border: 1px solid #ccc; position: relative; }
+        .amount-box { border: 2px solid #b8860b; padding: 5px 15px; font-weight: bold; color: #b8860b; background: #fffcf0; display: inline-block; }
+        @media print { .no-print { display: none !important; } .voucher-container { border: none; margin: 0; } }
+        .archive-item { background: white; padding: 10px; border-radius: 8px; margin-bottom: 8px; cursor: pointer; border: 1px solid #eee; }
+    </style>
+</head>
+<body class="p-4">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <div class="lg:col-span-3 bg-white p-6 rounded-xl shadow-md no-print">
+            <h2 class="text-xl font-bold mb-4">إدارة السندات - عمر اليحيي</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div><label class="block text-sm">نوع السند</label><select id="vType" class="w-full p-2 border rounded"><option value="receipt">سند قبض</option><option value="payment">سند صرف</option></select></div>
+                <div><label class="block text-sm">رقم السند</label><input type="text" id="vNo" class="w-full p-2 border rounded"></div>
+                <div><label class="block text-sm">التاريخ</label><input type="date" id="vDate" class="w-full p-2 border rounded"></div>
+                <div class="md:col-span-2"><label class="block text-sm">الاسم</label><input type="text" id="vName" class="w-full p-2 border rounded"></div>
+                <div><label class="block text-sm">المبلغ</label><input type="number" id="vAmount" class="w-full p-2 border rounded"></div>
+                <div class="md:col-span-3"><label class="block text-sm">البيان</label><input type="text" id="vNote" class="w-full p-2 border rounded"></div>
+            </div>
+            <div class="mt-6 flex gap-2">
+                <button id="btnSave" class="bg-emerald-600 text-white px-6 py-2 rounded shadow">💾 حفظ في الأرشيف</button>
+                <button onclick="window.print()" class="bg-blue-600 text-white px-6 py-2 rounded shadow">🖨️ طباعة</button>
+            </div>
+        </div>
+
+        <div class="no-print">
+            <h3 class="font-bold mb-3">الأرشيف المحفوظ 📂</h3>
+            <div id="archiveList"></div>
+        </div>
+    </div>
+
+    <div class="voucher-container mt-10" id="printArea">
+        <div class="flex justify-between items-center border-b-2 border-yellow-700 pb-4 mb-4">
+            <div class="amount-box">المبلغ: <span id="outAmount">0.00</span> ريال</div>
+            <h1 class="text-3xl font-bold text-yellow-800" id="outType">سند قبض</h1>
+            <div class="text-left text-sm">رقم: <span id="outNo">---</span><br>التاريخ: <span id="outDate">--/--/--</span></div>
+        </div>
+        <div class="space-y-6 text-xl mt-8">
+            <p>استلمنا من السيد/ة: <span class="border-b border-dotted border-black px-4 italic" id="outName">................................................</span></p>
+            <p>مبلغ وقدره: <span class="border-b border-dotted border-black px-4 italic" id="outAmountText">................................................</span></p>
+            <p>وذلك مقابل: <span class="border-b border-dotted border-black px-4 italic" id="outNote">................................................</span></p>
+        </div>
+        <div class="flex justify-between mt-12 px-10">
+            <div class="text-center"><p class="font-bold">التوقيع</p><br><p>عمر اليحيي</p></div>
+            <div class="text-center"><p class="font-bold">الختم</p></div>
+        </div>
+    </div>
+
+    <script>
+        const inputs = ['vType', 'vNo', 'vDate', 'vName', 'vAmount', 'vNote'];
+        const outputs = { vType: 'outType', vNo: 'outNo', vDate: 'outDate', vName: 'outName', vAmount: 'outAmount', vNote: 'outNote' };
+
+        function update() {
+            inputs.forEach(id => {
+                const val = document.getElementById(id).value;
+                if(id === 'vType') document.getElementById(outputs[id]).innerText = val === 'receipt' ? 'سند قبض' : 'سند صرف';
+                else document.getElementById(outputs[id]).innerText = val || '................';
+            });
+        }
+
+        document.getElementById('btnSave').onclick = () => {
+            const data = {};
+            inputs.forEach(id => data[id] = document.getElementById(id).value);
+            let archive = JSON.parse(localStorage.getItem('vouchers') || '[]');
+            archive.push(data);
+            localStorage.setItem('vouchers', JSON.stringify(archive));
+            renderArchive();
+            alert('تم الحفظ في متصفحك بنجاح!');
+        };
+
+        function renderArchive() {
+            const archive = JSON.parse(localStorage.getItem('vouchers') || '[]');
+            document.getElementById('archiveList').innerHTML = archive.map((v, i) => `
+                <div class="archive-item" onclick="load(${i})">
+                    <strong>${v.vName}</strong><br>
+                    <span class="text-xs text-emerald-600">${v.vAmount} ريال</span>
+                </div>
+            `).join('');
+        }
+
+        window.load = (i) => {
+            const v = JSON.parse(localStorage.getItem('vouchers'))[i];
+            inputs.forEach(id => document.getElementById(id).value = v[id]);
+            update();
+        };
+
+        inputs.forEach(id => document.getElementById(id).oninput = update);
+        renderArchive();
+    </script>
+</body>
+</html>
